@@ -56,7 +56,7 @@ cd Database-Project-QuanLyKhachSan
 ---
 
 ### Bước 3: Cấu hình kết nối ứng dụng
-Mở file cấu hình dự án tại [application.properties](file:///d:/Database-Project/QuanLyKhachSan/src/main/resources/application.properties) và điều chỉnh lại thông tin đăng nhập PostgreSQL của bạn nếu khác với mặc định:
+Mở file cấu hình dự án tại [application.properties](src/main/resources/application.properties) và điều chỉnh lại thông tin đăng nhập PostgreSQL của bạn nếu khác với mặc định:
 ```properties
 spring.datasource.url=jdbc:postgresql://localhost:5432/quanlykhachsan
 spring.datasource.username=postgres
@@ -70,7 +70,7 @@ spring.datasource.password=admin  # Thay đổi mật khẩu PostgreSQL của b�
 Bạn có thể chạy dự án bằng **công cụ tự động (Khuyên dùng)** hoặc **chạy thủ công bằng lệnh Terminal**.
 
 #### Cách 1: Sử dụng File Tiện ích tự động `run.bat` (Dành cho Windows)
-Tại thư mục gốc của dự án, nhấp đúp hoặc chạy file [run.bat](file:///d:/Database-Project/QuanLyKhachSan/run.bat) qua CMD:
+Tại thư mục gốc của dự án, nhấp đúp hoặc chạy file [run.bat](run.bat) qua CMD:
 ```cmd
 run.bat
 ```
@@ -97,7 +97,7 @@ Nếu không sử dụng Windows hoặc muốn chạy thủ công, bạn thực 
 ---
 
 ### 💡 Cách thiết lập Database độc lập (Không qua Spring Boot/Flyway)
-Nếu bạn chỉ muốn tạo cơ sở dữ liệu PostgreSQL hoặc chạy script độc lập mà không cần khởi động ứng dụng Spring Boot, bạn có thể thực hiện chạy tuần tự 9 file SQL hợp nhất tại thư mục [src/main/resources/db/create/](file:///d:/Database-Project/QuanLyKhachSan/src/main/resources/db/create/):
+Nếu bạn chỉ muốn tạo cơ sở dữ liệu PostgreSQL hoặc chạy script độc lập mà không cần khởi động ứng dụng Spring Boot, bạn có thể thực hiện chạy tuần tự 9 file SQL hợp nhất tại thư mục [src/main/resources/db/create/](src/main/resources/db/create/):
 1. `01_create_database.sql` (Chạy bằng tài khoản superuser postgres)
 2. `02_create_tables.sql` (Từ bước này, hãy kết nối vào database `quanlykhachsan` vừa tạo)
 3. `03_create_indexes.sql`
@@ -121,6 +121,27 @@ Tại đây, bạn sẽ có thể tương tác trực tiếp với hệ thống 
 - Đăng ký hội viên và quản lý thông tin khách hàng.
 - Tạo hóa đơn, thêm dịch vụ sử dụng và thực hiện thanh toán tự động tính toán phụ thu / giảm giá hội viên.
 - Xem báo cáo doanh thu và hiệu suất phòng bằng các biểu đồ thống kê.
+
+---
+
+## 🗄️ Tổng quan thiết kế Cơ sở dữ liệu
+Hệ thống CSDL PostgreSQL được tổ chức theo kiến trúc đa schema và quản lý tiến hóa lược đồ bằng Flyway:
+- **4 Schemas nghiệp vụ:** `quanly`, `nhansu`, `khachhang`, `hoadon`
+- **19 Bảng & 20 Khóa ngoại:** Đảm bảo chuẩn hóa và toàn vẹn tham chiếu dữ liệu
+- **36 Flyway Migrations (`V1` – `V36`):** Kiểm soát phiên bản lược đồ CSDL nhất quán trong làm việc nhóm
+- **31 SQL Functions & 5 Views:** Xử lý nghiệp vụ đặt phòng, tính phụ thu/giảm giá hội viên và báo cáo doanh thu, hiệu suất phòng
+- **6 Triggers:** Tự động kiểm tra tuổi trẻ em (< 18 tuổi), ngăn chặn đặt trùng lịch phòng, tự động cập nhật trạng thái phòng, tích điểm & nâng hạng hội viên, khóa hóa đơn đã thanh toán
+- **18 Indexes & 3 Database Roles:** Tối ưu tốc độ truy vấn tìm kiếm/báo cáo và phân quyền truy cập theo vai trò
+
+---
+
+## 👥 Thành viên & Phân công công việc
+
+| Thành viên | Vai trò | Nhiệm vụ chính trong dự án |
+| :--- | :--- | :--- |
+| **Dương Phú Trọng** | Nhóm trưởng | • Khảo sát nghiệp vụ chuỗi homestay/khách sạn đa chi nhánh.<br>• Thiết kế sơ đồ thực thể liên kết (ERD) tổng thể dựa trên nghiệp vụ.<br>• Xây dựng schema `quanly` và `nhansu` (`chinhanh`, `loaiphong`, `phong`, `nhanvien`, `chucvu`).<br>• Viết báo cáo tổng kết và chuẩn bị tài liệu kỹ thuật. |
+| **Phùng Nam Khánh** | Thành viên | • Khảo sát nghiệp vụ quản lý thông tin khách hàng lẻ, đoàn khách và hội viên.<br>• Xây dựng schema `khachhang` (`khachhang`, `hoivien`, `muchoivien`, `doankhach`, `khachhang_treem`).<br>• Thiết lập Trigger kiểm soát độ tuổi khách hàng trẻ em đi kèm (< 18 tuổi).<br>• Tối ưu hóa chỉ mục (Indexes) trên các bảng thông tin khách hàng để tăng tốc tìm kiếm. |
+| **Nguyễn Việt Cường** | Thành viên | • Khảo sát nghiệp vụ hóa đơn thanh toán, thuê phòng và sử dụng dịch vụ.<br>• Xây dựng schema `hoadon` (`hoadon`, `hoadon_thue_phong`, `hoadon_sudung_dichvu`, `dichvu`).<br>• Phát triển Backend Java Spring Boot REST API tích hợp JDBC Template và Frontend (`index.html`).<br>• Soạn thảo dữ liệu mẫu (seeding) và kiểm thử hiệu năng câu lệnh SQL. |
 
 ---
 
